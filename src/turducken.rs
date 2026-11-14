@@ -12,7 +12,11 @@
 //! `regenerate_key_identifiers` distinct key identifiers, so neither set's CAs are candidate
 //! issuers for the other set's certificates.
 
-use std::{ffi::OsStr, fs, path::Path};
+use std::{
+    ffi::OsStr,
+    fs,
+    path::{Path, PathBuf},
+};
 
 use const_oid::{ObjectIdentifier, db::rfc5280, db::rfc6962::CT_PRECERT_SCTS};
 use der::{
@@ -148,7 +152,7 @@ fn binding_extension(binding: &OuterCertificateBinding) -> Result<Extension> {
 
 /// Returns a copy of `tbs` with `signature` as the signature algorithm and `extensions` as the
 /// extensions.
-fn tbs_with(
+pub(crate) fn tbs_with(
     tbs: &TbsCertificate,
     signature: &AlgorithmIdentifierOwned,
     extensions: Vec<Extension>,
@@ -169,7 +173,7 @@ fn tbs_with(
 
 /// Signs `tbs` with the RSA key in `p12_file`, corrupting the signature if `good` is false. The
 /// stock PKITS PKCS #12 files use legacy algorithms, which require the `legacy_p12` feature.
-fn rsa_sign(p12_file: &Path, tbs: &[u8], good: bool) -> Result<BitString> {
+pub(crate) fn rsa_sign(p12_file: &Path, tbs: &[u8], good: bool) -> Result<BitString> {
     let contents = parse_pkcs12(&get_file_as_byte_vec(p12_file)?, PKITS_P12_PASSWORD)?;
     let private_key = PrivateKey::from_pkcs8_der(&contents.key_der).map_err(|_| Error::Rsa)?;
     let signing_key = SigningKey::<Sha256>::new(private_key);
@@ -270,20 +274,14 @@ fn generate_pair(
     Ok((outer_cert, alt_cert))
 }
 
-/// Generates an outer and alternate certificate for each end entity certificate in `certs_folder`
-/// and writes them to the `outer` and `alternate` folders in `output_folder`. Alternate CA keys
-/// come from the `keys` folder of `alt_folder`, which was generated from `certs_folder` per
-/// `generation_settings`, and outer CA keys from the PKCS #12 files in `outer_keys_folder`. The
-/// alternates' issuer-specific extensions come from the end entity certificates in the `certs`
-/// folder of `alt_folder`.
-pub fn generate(
+/// Indexes the certificates in `certs_folder` as ingest does, so key lookups in the set generated
+/// into `alt_folder` find the same files, and returns that set's storage settings with the paths of
+/// the end entity certificates, i.e., those whose file names end in "EE".
+pub(crate) fn index_end_entities(
     certs_folder: &str,
     alt_folder: &str,
-    outer_keys_folder: &str,
-    output_folder: &str,
     generation_settings: &GenerationSettings,
-) -> Result<usize> {
-    // Index the source certificates as ingest does, so key lookups find the same files
+) -> Result<(StorageSettings, Vec<PathBuf>)> {
     let mut alt_storage = StorageSettings::new(alt_folder);
     let mut ees = vec![];
     for entry in WalkDir::new(certs_folder).into_iter().flatten() {
@@ -312,6 +310,23 @@ pub fn generate(
             ees.push(path.to_path_buf());
         }
     }
+    Ok((alt_storage, ees))
+}
+
+/// Generates an outer and alternate certificate for each end entity certificate in `certs_folder`
+/// and writes them to the `outer` and `alternate` folders in `output_folder`. Alternate CA keys
+/// come from the `keys` folder of `alt_folder`, which was generated from `certs_folder` per
+/// `generation_settings`, and outer CA keys from the PKCS #12 files in `outer_keys_folder`. The
+/// alternates' issuer-specific extensions come from the end entity certificates in the `certs`
+/// folder of `alt_folder`.
+pub fn generate(
+    certs_folder: &str,
+    alt_folder: &str,
+    outer_keys_folder: &str,
+    output_folder: &str,
+    generation_settings: &GenerationSettings,
+) -> Result<usize> {
+    let (alt_storage, ees) = index_end_entities(certs_folder, alt_folder, generation_settings)?;
 
     let outer_dir = Path::new(output_folder).join("outer");
     let alt_dir = Path::new(output_folder).join("alternate");

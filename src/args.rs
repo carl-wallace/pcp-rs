@@ -82,4 +82,44 @@ pub struct PcpArgs {
     /// Full path and name of the folder to receive the `outer` and `alternate` folders.
     #[clap(help_heading = "Turducken", long, requires = "turducken_alt_folder")]
     pub turducken_output: Option<String>,
+
+    // ------------------------------------------------------------------------------------------
+    // Certificate discovery
+    // ------------------------------------------------------------------------------------------
+    /// Full path and name of the folder containing a set generated from `certs-folder` without a
+    /// name suffix. When present, end entity certificates that reference this set's end entity
+    /// certificates per draft-ietf-lamps-certdiscovery are generated instead of a new set.
+    #[clap(
+        help_heading = "Certificate Discovery",
+        long,
+        requires_all = ["certdiscovery_outer_keys", "certdiscovery_output", "certdiscovery_base_uri"]
+    )]
+    pub certdiscovery_referenced_folder: Option<String>,
+
+    /// Full path and name of the folder containing PKCS #12 files for the CAs in `certs-folder`,
+    /// used to re-sign the referencing certificates. The stock PKITS files require the `legacy_p12`
+    /// feature.
+    #[clap(
+        help_heading = "Certificate Discovery",
+        long,
+        requires = "certdiscovery_referenced_folder"
+    )]
+    pub certdiscovery_outer_keys: Option<String>,
+
+    /// Full path and name of the folder to receive the `inclusion`, `uri` and `referenced` folders.
+    #[clap(
+        help_heading = "Certificate Discovery",
+        long,
+        requires = "certdiscovery_referenced_folder"
+    )]
+    pub certdiscovery_output: Option<String>,
+
+    /// URI under which the `referenced` folder is published, which the certificates in the `uri`
+    /// folder use to name their referenced certificates.
+    #[clap(
+        help_heading = "Certificate Discovery",
+        long,
+        requires = "certdiscovery_referenced_folder"
+    )]
+    pub certdiscovery_base_uri: Option<String>,
 }

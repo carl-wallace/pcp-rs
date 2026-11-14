@@ -18,6 +18,7 @@ use crate::{args::PcpArgs, logging::configure_logging};
 
 pub mod args;
 pub mod asn1;
+pub mod certdiscovery;
 pub mod error;
 pub mod generation;
 pub mod logging;
@@ -83,6 +84,23 @@ fn main() {
             alt_folder,
             outer_keys,
             output,
+            &generation_settings,
+        );
+        return;
+    }
+
+    if let (Some(referenced_folder), Some(outer_keys), Some(output), Some(base_uri)) = (
+        &args.certdiscovery_referenced_folder,
+        &args.certdiscovery_outer_keys,
+        &args.certdiscovery_output,
+        &args.certdiscovery_base_uri,
+    ) {
+        let _ = certdiscovery::generate(
+            &args.certs_folder,
+            referenced_folder,
+            outer_keys,
+            output,
+            base_uri,
             &generation_settings,
         );
         return;
