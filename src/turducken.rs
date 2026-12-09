@@ -43,13 +43,14 @@ use crate::{
     },
 };
 
-/// Placeholder for TBD3, the `alternate_issuer_info` VersionedTransType. 0xE000 is the first value
-/// in the Experimental Use range of the RFC 9162 VersionedTransTypes registry.
-pub const ALTERNATE_ISSUER_INFO_TYPE: u16 = 0xE000;
+/// The `alternate_issuer_info` VersionedTransType, as draft-davidben-lamps-turducken-certs-02
+/// assigns it (Section 4.2.1).
+pub const ALTERNATE_ISSUER_INFO_TYPE: u16 = 0x3EA8;
 
-/// Placeholder for TBD2, id-pe-outerCertificateBinding.
+/// id-pe-outerCertificateBinding, as draft-davidben-lamps-turducken-certs-02 assigns it
+/// (Section 4.3), under Google's certificateTransparency arc.
 pub const ID_PE_OUTER_CERTIFICATE_BINDING: ObjectIdentifier =
-    ObjectIdentifier::new_unwrap("1.3.6.1.5.5.7.1.99");
+    ObjectIdentifier::new_unwrap("1.3.6.1.4.1.11129.2.4.8");
 
 /// Password protecting the stock PKITS PKCS #12 files.
 const PKITS_P12_PASSWORD: &str = "password";
