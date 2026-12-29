@@ -102,6 +102,8 @@ impl From<pkcs12_builder::Error> for Error {
             pkcs12_builder::Error::NotFound => Error::NotFound,
             pkcs12_builder::Error::Pkcs5(e) => Error::Pkcs5(e),
             pkcs12_builder::Error::Pkcs12Builder(s) => Error::Pkcs12Builder(s),
+            // The enum is non_exhaustive: carry the text of any variant added later.
+            other => Error::Pkcs12Builder(other.to_string()),
         }
     }
 }
